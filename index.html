@@ -19,7 +19,7 @@
 
     header {
       text-align: center;
-      padding: 2.5rem 1rem 1rem;
+      padding: 2.5rem 1rem 0.5rem;
     }
 
     header h1 {
@@ -35,6 +35,49 @@
       font-size: 0.9rem;
       color: #888;
       font-weight: 300;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      margin-top: 1.5rem;
+    }
+
+    .tab-btn {
+      padding: 0.7rem 2rem;
+      border: 1px solid #333;
+      background: transparent;
+      color: #666;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:first-child { border-radius: 4px 0 0 4px; }
+    .tab-btn:last-child { border-radius: 0 4px 4px 0; }
+
+    .tab-btn.active {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: #ccc;
+      border-color: #555;
+    }
+
+    .tab-content {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tab-content.active {
+      display: flex;
     }
 
     .controls {
@@ -66,7 +109,7 @@
       accent-color: #fff;
     }
 
-    .upload-btn, .download-btn {
+    .btn {
       padding: 0.7rem 1.8rem;
       border: 1px solid #444;
       background: transparent;
@@ -78,19 +121,14 @@
       transition: all 0.2s;
     }
 
-    .upload-btn:hover, .download-btn:hover {
+    .btn:hover {
       background: #fff;
       color: #000;
       border-color: #fff;
     }
 
-    .download-btn {
-      display: none;
-    }
-
-    .download-btn.visible {
-      display: inline-block;
-    }
+    .btn.hidden { display: none; }
+    .btn.visible { display: inline-block; }
 
     #file-input { display: none; }
 
@@ -163,54 +201,210 @@
     .processing.visible {
       display: block;
     }
+
+    /* Colorize tab styles */
+    .colorize-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 1.5rem 1rem;
+      max-width: 1100px;
+      width: 100%;
+    }
+
+    .cluster-palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      padding: 0 1rem 1rem;
+      max-width: 900px;
+    }
+
+    .cluster-swatch {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.8rem;
+      border: 2px solid #333;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #111;
+    }
+
+    .cluster-swatch.selected {
+      border-color: #fff;
+      background: #1a1a1a;
+    }
+
+    .cluster-swatch:hover {
+      border-color: #888;
+    }
+
+    .swatch-preview {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid #444;
+    }
+
+    .swatch-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #aaa;
+    }
+
+    .swatch-color-input {
+      width: 32px;
+      height: 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .swatch-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .swatch-color-input::-webkit-color-swatch { border: 1px solid #555; border-radius: 3px; }
+    .swatch-color-input::-moz-color-swatch { border: 1px solid #555; border-radius: 3px; }
+
+    .colorize-hint {
+      font-size: 0.8rem;
+      color: #666;
+      text-align: center;
+      padding: 0.5rem 1rem;
+    }
+
+    #colorize-canvas {
+      cursor: crosshair;
+    }
   </style>
 </head>
 <body>
   <header>
     <h1>Si Dios Quiere</h1>
     <p>Transform any image into high-contrast stipple art</p>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="stipple">Stipple</button>
+      <button class="tab-btn" data-tab="colorize">Colorize</button>
+    </div>
   </header>
 
-  <div class="controls">
-    <div class="control-group">
-      <label>Contrast <span id="contrast-val">1.8</span></label>
-      <input type="range" id="contrast" min="0.5" max="4" step="0.1" value="1.8">
+  <!-- ========== STIPPLE TAB ========== -->
+  <div class="tab-content active" id="tab-stipple">
+    <div class="controls">
+      <div class="control-group">
+        <label>Contrast <span id="contrast-val">1.8</span></label>
+        <input type="range" id="contrast" min="0.5" max="4" step="0.1" value="1.8">
+      </div>
+      <div class="control-group">
+        <label>Brightness <span id="brightness-val">1.0</span></label>
+        <input type="range" id="brightness" min="0.2" max="3" step="0.1" value="1.0">
+      </div>
+      <div class="control-group">
+        <label>Grain <span id="grain-val">0.45</span></label>
+        <input type="range" id="grain" min="0" max="1" step="0.05" value="0.45">
+      </div>
+      <div class="control-group">
+        <label>Threshold <span id="threshold-val">0.35</span></label>
+        <input type="range" id="threshold" min="0" max="1" step="0.05" value="0.35">
+      </div>
+      <button class="btn" id="upload-btn">Choose Image</button>
+      <button class="btn hidden" id="download-btn">Download</button>
+      <input type="file" id="file-input" accept="image/*">
     </div>
-    <div class="control-group">
-      <label>Brightness <span id="brightness-val">1.0</span></label>
-      <input type="range" id="brightness" min="0.2" max="3" step="0.1" value="1.0">
+
+    <div class="drop-zone" id="drop-zone">
+      <p>Drop an image here or click "Choose Image"</p>
     </div>
-    <div class="control-group">
-      <label>Grain <span id="grain-val">0.45</span></label>
-      <input type="range" id="grain" min="0" max="1" step="0.05" value="0.45">
+
+    <div class="processing" id="processing">Processing...</div>
+
+    <div class="canvas-area">
+      <div class="canvas-wrapper" id="original-wrapper">
+        <span>Original</span>
+        <canvas id="original-canvas"></canvas>
+      </div>
+      <div class="canvas-wrapper" id="result-wrapper">
+        <span>Transformed</span>
+        <canvas id="result-canvas"></canvas>
+      </div>
     </div>
-    <div class="control-group">
-      <label>Threshold <span id="threshold-val">0.35</span></label>
-      <input type="range" id="threshold" min="0" max="1" step="0.05" value="0.35">
-    </div>
-    <button class="upload-btn" id="upload-btn">Choose Image</button>
-    <button class="download-btn" id="download-btn">Download</button>
-    <input type="file" id="file-input" accept="image/*">
   </div>
 
-  <div class="drop-zone" id="drop-zone">
-    <p>Drop an image here or click "Choose Image"</p>
-  </div>
-
-  <div class="processing" id="processing">Processing...</div>
-
-  <div class="canvas-area">
-    <div class="canvas-wrapper" id="original-wrapper">
-      <span>Original</span>
-      <canvas id="original-canvas"></canvas>
+  <!-- ========== COLORIZE TAB ========== -->
+  <div class="tab-content" id="tab-colorize">
+    <div class="colorize-controls">
+      <div class="control-group">
+        <label>Clusters <span id="num-clusters-val">5</span></label>
+        <input type="range" id="num-clusters" min="2" max="12" step="1" value="5">
+      </div>
+      <button class="btn" id="colorize-upload-btn">Choose Image</button>
+      <button class="btn" id="compute-clusters-btn" style="display:none">Recompute Clusters</button>
+      <button class="btn hidden" id="colorize-download-btn">Download</button>
+      <input type="file" id="colorize-file-input" accept="image/*" style="display:none">
     </div>
-    <div class="canvas-wrapper" id="result-wrapper">
-      <span>Transformed</span>
-      <canvas id="result-canvas"></canvas>
+
+    <div class="drop-zone" id="colorize-drop-zone">
+      <p>Drop an image here or click "Choose Image"</p>
+    </div>
+
+    <div class="processing" id="colorize-processing">Computing clusters...</div>
+
+    <p class="colorize-hint" id="colorize-hint" style="display:none">
+      Click a cluster swatch below to select it, then pick a color. Click the image to select the cluster under the cursor.
+    </p>
+
+    <div class="cluster-palette" id="cluster-palette"></div>
+
+    <div class="canvas-area">
+      <div class="canvas-wrapper" id="colorize-original-wrapper">
+        <span>Cluster Map</span>
+        <canvas id="colorize-canvas"></canvas>
+      </div>
+      <div class="canvas-wrapper" id="colorize-result-wrapper">
+        <span>Colorized</span>
+        <canvas id="colorize-result-canvas"></canvas>
+      </div>
     </div>
   </div>
 
   <script>
+    // ==================== SHARED ====================
+    let sharedImage = null;
+
+    function loadImageFromFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => callback(img);
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function fitDimensions(w, h, maxDim) {
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        return [Math.round(w * scale), Math.round(h * scale)];
+      }
+      return [w, h];
+    }
+
+    // ==================== TABS ====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ==================== STIPPLE TAB ====================
     const fileInput = document.getElementById('file-input');
     const uploadBtn = document.getElementById('upload-btn');
     const downloadBtn = document.getElementById('download-btn');
@@ -234,24 +428,21 @@
 
     uploadBtn.addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', (e) => {
-      if (e.target.files[0]) loadImage(e.target.files[0]);
+      if (e.target.files[0]) loadStippleImage(e.target.files[0]);
     });
 
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
     dropZone.addEventListener('drop', (e) => {
       e.preventDefault();
       dropZone.classList.remove('dragover');
-      if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files[0]) loadStippleImage(e.dataTransfer.files[0]);
     });
 
     Object.values(sliders).forEach(slider => {
       slider.addEventListener('input', () => {
         document.getElementById(slider.id + '-val').textContent = slider.value;
-        if (currentImage) applyEffect();
+        if (currentImage) applyStipple();
       });
     });
 
@@ -262,39 +453,24 @@
       link.click();
     });
 
-    function loadImage(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          currentImage = img;
-          dropZone.style.display = 'none';
+    function loadStippleImage(file) {
+      loadImageFromFile(file, (img) => {
+        currentImage = img;
+        dropZone.style.display = 'none';
 
-          const maxDim = 1200;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            const scale = maxDim / Math.max(w, h);
-            w = Math.round(w * scale);
-            h = Math.round(h * scale);
-          }
+        const [w, h] = fitDimensions(img.width, img.height, 1200);
+        originalCanvas.width = w;
+        originalCanvas.height = h;
+        resultCanvas.width = w;
+        resultCanvas.height = h;
 
-          originalCanvas.width = w;
-          originalCanvas.height = h;
-          resultCanvas.width = w;
-          resultCanvas.height = h;
-
-          origCtx.drawImage(img, 0, 0, w, h);
-          originalWrapper.classList.add('visible');
-
-          applyEffect();
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        origCtx.drawImage(img, 0, 0, w, h);
+        originalWrapper.classList.add('visible');
+        applyStipple();
+      });
     }
 
-    function applyEffect() {
+    function applyStipple() {
       const w = originalCanvas.width;
       const h = originalCanvas.height;
       const contrast = parseFloat(sliders.contrast.value);
@@ -311,40 +487,286 @@
         const dst = output.data;
 
         for (let i = 0; i < src.length; i += 4) {
-          const r = src[i];
-          const g = src[i + 1];
-          const b = src[i + 2];
-
-          let gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
+          let gray = (0.299 * src[i] + 0.587 * src[i+1] + 0.114 * src[i+2]) / 255;
           gray *= brightness;
-
           gray = ((gray - 0.5) * contrast) + 0.5;
-
-          const noise = (Math.random() - 0.5) * grainAmount;
-          gray += noise;
-
+          gray += (Math.random() - 0.5) * grainAmount;
           gray = Math.max(0, Math.min(1, gray));
 
           let finalVal;
           if (gray < threshold) {
             finalVal = 0;
           } else {
-            const noiseDetail = Math.random() * grainAmount * 0.5;
-            finalVal = Math.round(Math.min(255, gray * 255 + noiseDetail * 60));
+            finalVal = Math.round(Math.min(255, gray * 255 + Math.random() * grainAmount * 30));
           }
 
-          dst[i] = finalVal;
-          dst[i + 1] = finalVal;
-          dst[i + 2] = finalVal;
-          dst[i + 3] = 255;
+          dst[i] = dst[i+1] = dst[i+2] = finalVal;
+          dst[i+3] = 255;
         }
 
         resultCtx.putImageData(output, 0, 0);
         resultWrapper.classList.add('visible');
+        downloadBtn.classList.remove('hidden');
         downloadBtn.classList.add('visible');
         processing.classList.remove('visible');
       });
+    }
+
+    // ==================== COLORIZE TAB ====================
+    const colFileInput = document.getElementById('colorize-file-input');
+    const colUploadBtn = document.getElementById('colorize-upload-btn');
+    const colDownloadBtn = document.getElementById('colorize-download-btn');
+    const colDropZone = document.getElementById('colorize-drop-zone');
+    const colProcessing = document.getElementById('colorize-processing');
+    const colCanvas = document.getElementById('colorize-canvas');
+    const colResultCanvas = document.getElementById('colorize-result-canvas');
+    const colOrigWrapper = document.getElementById('colorize-original-wrapper');
+    const colResultWrapper = document.getElementById('colorize-result-wrapper');
+    const colCtx = colCanvas.getContext('2d');
+    const colResultCtx = colResultCanvas.getContext('2d');
+    const clusterPalette = document.getElementById('cluster-palette');
+    const numClustersSlider = document.getElementById('num-clusters');
+    const computeBtn = document.getElementById('compute-clusters-btn');
+    const colHint = document.getElementById('colorize-hint');
+
+    let colImage = null;
+    let clusterMap = null;        // Uint8Array, one cluster index per pixel
+    let clusterCenters = null;    // array of [r,g,b] centers
+    let clusterColors = null;     // array of hex color strings chosen by user
+    let selectedCluster = 0;
+    let colW = 0, colH = 0;
+
+    colUploadBtn.addEventListener('click', () => colFileInput.click());
+    colFileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadColorizeImage(e.target.files[0]);
+    });
+
+    colDropZone.addEventListener('dragover', (e) => { e.preventDefault(); colDropZone.classList.add('dragover'); });
+    colDropZone.addEventListener('dragleave', () => colDropZone.classList.remove('dragover'));
+    colDropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      colDropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) loadColorizeImage(e.dataTransfer.files[0]);
+    });
+
+    numClustersSlider.addEventListener('input', () => {
+      document.getElementById('num-clusters-val').textContent = numClustersSlider.value;
+    });
+
+    computeBtn.addEventListener('click', () => {
+      if (colImage) runClustering();
+    });
+
+    colDownloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'si-dios-quiere-color.png';
+      link.href = colResultCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    colCanvas.addEventListener('click', (e) => {
+      if (!clusterMap) return;
+      const rect = colCanvas.getBoundingClientRect();
+      const scaleX = colW / rect.width;
+      const scaleY = colH / rect.height;
+      const px = Math.floor((e.clientX - rect.left) * scaleX);
+      const py = Math.floor((e.clientY - rect.top) * scaleY);
+      const idx = py * colW + px;
+      if (idx >= 0 && idx < clusterMap.length) {
+        selectCluster(clusterMap[idx]);
+      }
+    });
+
+    function loadColorizeImage(file) {
+      loadImageFromFile(file, (img) => {
+        colImage = img;
+        colDropZone.style.display = 'none';
+        computeBtn.style.display = 'inline-block';
+        runClustering();
+      });
+    }
+
+    function runClustering() {
+      const k = parseInt(numClustersSlider.value);
+      const [w, h] = fitDimensions(colImage.width, colImage.height, 800);
+      colW = w;
+      colH = h;
+
+      colCanvas.width = w;
+      colCanvas.height = h;
+      colResultCanvas.width = w;
+      colResultCanvas.height = h;
+
+      colCtx.drawImage(colImage, 0, 0, w, h);
+      const imgData = colCtx.getImageData(0, 0, w, h);
+      const pixels = imgData.data;
+
+      colProcessing.classList.add('visible');
+
+      setTimeout(() => {
+        const numPixels = w * h;
+        const points = new Float32Array(numPixels * 3);
+        for (let i = 0; i < numPixels; i++) {
+          points[i * 3] = pixels[i * 4];
+          points[i * 3 + 1] = pixels[i * 4 + 1];
+          points[i * 3 + 2] = pixels[i * 4 + 2];
+        }
+
+        const result = kMeans(points, numPixels, k, 20);
+        clusterMap = result.assignments;
+        clusterCenters = result.centers;
+
+        clusterColors = clusterCenters.map(c =>
+          '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+        );
+
+        buildPalette();
+        renderClusterMap();
+        renderColorized();
+
+        colOrigWrapper.classList.add('visible');
+        colResultWrapper.classList.add('visible');
+        colDownloadBtn.classList.remove('hidden');
+        colDownloadBtn.classList.add('visible');
+        colHint.style.display = 'block';
+        colProcessing.classList.remove('visible');
+      }, 50);
+    }
+
+    function kMeans(points, n, k, maxIter) {
+      const centers = [];
+      const used = new Set();
+      while (centers.length < k) {
+        const idx = Math.floor(Math.random() * n);
+        if (!used.has(idx)) {
+          used.add(idx);
+          centers.push([points[idx*3], points[idx*3+1], points[idx*3+2]]);
+        }
+      }
+
+      const assignments = new Uint8Array(n);
+
+      for (let iter = 0; iter < maxIter; iter++) {
+        for (let i = 0; i < n; i++) {
+          let minDist = Infinity;
+          let best = 0;
+          const r = points[i*3], g = points[i*3+1], b = points[i*3+2];
+          for (let c = 0; c < k; c++) {
+            const dr = r - centers[c][0];
+            const dg = g - centers[c][1];
+            const db = b - centers[c][2];
+            const d = dr*dr + dg*dg + db*db;
+            if (d < minDist) { minDist = d; best = c; }
+          }
+          assignments[i] = best;
+        }
+
+        const sums = Array.from({length: k}, () => [0, 0, 0]);
+        const counts = new Uint32Array(k);
+        for (let i = 0; i < n; i++) {
+          const c = assignments[i];
+          sums[c][0] += points[i*3];
+          sums[c][1] += points[i*3+1];
+          sums[c][2] += points[i*3+2];
+          counts[c]++;
+        }
+        for (let c = 0; c < k; c++) {
+          if (counts[c] > 0) {
+            centers[c][0] = sums[c][0] / counts[c];
+            centers[c][1] = sums[c][1] / counts[c];
+            centers[c][2] = sums[c][2] / counts[c];
+          }
+        }
+      }
+
+      return { assignments, centers };
+    }
+
+    function buildPalette() {
+      clusterPalette.innerHTML = '';
+      clusterCenters.forEach((center, i) => {
+        const swatch = document.createElement('div');
+        swatch.className = 'cluster-swatch' + (i === selectedCluster ? ' selected' : '');
+
+        const preview = document.createElement('div');
+        preview.className = 'swatch-preview';
+        preview.style.background = clusterColors[i];
+
+        const label = document.createElement('span');
+        label.className = 'swatch-label';
+        const avgBrightness = Math.round((center[0] + center[1] + center[2]) / 3);
+        label.textContent = `#${i + 1}`;
+
+        const colorInput = document.createElement('input');
+        colorInput.type = 'color';
+        colorInput.className = 'swatch-color-input';
+        colorInput.value = clusterColors[i];
+        colorInput.addEventListener('input', (e) => {
+          clusterColors[i] = e.target.value;
+          preview.style.background = e.target.value;
+          renderColorized();
+        });
+
+        swatch.addEventListener('click', (e) => {
+          if (e.target !== colorInput) selectCluster(i);
+        });
+
+        swatch.appendChild(preview);
+        swatch.appendChild(label);
+        swatch.appendChild(colorInput);
+        clusterPalette.appendChild(swatch);
+      });
+    }
+
+    function selectCluster(idx) {
+      selectedCluster = idx;
+      document.querySelectorAll('.cluster-swatch').forEach((s, i) => {
+        s.classList.toggle('selected', i === idx);
+      });
+      renderClusterMap();
+    }
+
+    function renderClusterMap() {
+      const output = colCtx.createImageData(colW, colH);
+      const dst = output.data;
+      const k = clusterCenters.length;
+
+      const palette = clusterCenters.map((c, i) => {
+        if (i === selectedCluster) return c.map(v => Math.min(255, Math.round(v)));
+        return c.map(v => Math.round(v * 0.3));
+      });
+
+      for (let i = 0; i < clusterMap.length; i++) {
+        const c = palette[clusterMap[i]];
+        dst[i*4] = c[0];
+        dst[i*4+1] = c[1];
+        dst[i*4+2] = c[2];
+        dst[i*4+3] = 255;
+      }
+
+      colCtx.putImageData(output, 0, 0);
+    }
+
+    function renderColorized() {
+      const output = colResultCtx.createImageData(colW, colH);
+      const dst = output.data;
+
+      const parsed = clusterColors.map(hex => {
+        const r = parseInt(hex.slice(1,3), 16);
+        const g = parseInt(hex.slice(3,5), 16);
+        const b = parseInt(hex.slice(5,7), 16);
+        return [r, g, b];
+      });
+
+      for (let i = 0; i < clusterMap.length; i++) {
+        const c = parsed[clusterMap[i]];
+        dst[i*4] = c[0];
+        dst[i*4+1] = c[1];
+        dst[i*4+2] = c[2];
+        dst[i*4+3] = 255;
+      }
+
+      colResultCtx.putImageData(output, 0, 0);
     }
   </script>
 </body>
