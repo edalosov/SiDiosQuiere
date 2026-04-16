@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Si Dios Quiere — Image Style Transfer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0a;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      padding: 2.5rem 1rem 1rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: #888;
+      font-weight: 300;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 1.5rem 1rem;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #999;
+    }
+
+    .control-group input[type="range"] {
+      width: 140px;
+      accent-color: #fff;
+    }
+
+    .upload-btn, .download-btn {
+      padding: 0.7rem 1.8rem;
+      border: 1px solid #444;
+      background: transparent;
+      color: #e0e0e0;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .upload-btn:hover, .download-btn:hover {
+      background: #fff;
+      color: #000;
+      border-color: #fff;
+    }
+
+    .download-btn {
+      display: none;
+    }
+
+    .download-btn.visible {
+      display: inline-block;
+    }
+
+    #file-input { display: none; }
+
+    .canvas-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      justify-content: center;
+      padding: 1rem;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    .canvas-wrapper {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .canvas-wrapper.visible {
+      display: flex;
+    }
+
+    .canvas-wrapper span {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #666;
+    }
+
+    canvas {
+      max-width: 600px;
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+      border: 1px solid #222;
+    }
+
+    .drop-zone {
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+      border: 2px dashed #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .drop-zone.dragover {
+      border-color: #fff;
+    }
+
+    .drop-zone p {
+      color: #555;
+      font-size: 0.85rem;
+    }
+
+    .processing {
+      display: none;
+      color: #888;
+      font-size: 0.85rem;
+      padding: 1rem;
+    }
+
+    .processing.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Si Dios Quiere</h1>
+    <p>Transform any image into high-contrast stipple art</p>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Contrast <span id="contrast-val">1.8</span></label>
+      <input type="range" id="contrast" min="0.5" max="4" step="0.1" value="1.8">
+    </div>
+    <div class="control-group">
+      <label>Brightness <span id="brightness-val">1.0</span></label>
+      <input type="range" id="brightness" min="0.2" max="3" step="0.1" value="1.0">
+    </div>
+    <div class="control-group">
+      <label>Grain <span id="grain-val">0.45</span></label>
+      <input type="range" id="grain" min="0" max="1" step="0.05" value="0.45">
+    </div>
+    <div class="control-group">
+      <label>Threshold <span id="threshold-val">0.35</span></label>
+      <input type="range" id="threshold" min="0" max="1" step="0.05" value="0.35">
+    </div>
+    <button class="upload-btn" id="upload-btn">Choose Image</button>
+    <button class="download-btn" id="download-btn">Download</button>
+    <input type="file" id="file-input" accept="image/*">
+  </div>
+
+  <div class="drop-zone" id="drop-zone">
+    <p>Drop an image here or click "Choose Image"</p>
+  </div>
+
+  <div class="processing" id="processing">Processing...</div>
+
+  <div class="canvas-area">
+    <div class="canvas-wrapper" id="original-wrapper">
+      <span>Original</span>
+      <canvas id="original-canvas"></canvas>
+    </div>
+    <div class="canvas-wrapper" id="result-wrapper">
+      <span>Transformed</span>
+      <canvas id="result-canvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('file-input');
+    const uploadBtn = document.getElementById('upload-btn');
+    const downloadBtn = document.getElementById('download-btn');
+    const dropZone = document.getElementById('drop-zone');
+    const processing = document.getElementById('processing');
+    const originalCanvas = document.getElementById('original-canvas');
+    const resultCanvas = document.getElementById('result-canvas');
+    const originalWrapper = document.getElementById('original-wrapper');
+    const resultWrapper = document.getElementById('result-wrapper');
+    const origCtx = originalCanvas.getContext('2d');
+    const resultCtx = resultCanvas.getContext('2d');
+
+    const sliders = {
+      contrast: document.getElementById('contrast'),
+      brightness: document.getElementById('brightness'),
+      grain: document.getElementById('grain'),
+      threshold: document.getElementById('threshold'),
+    };
+
+    let currentImage = null;
+
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadImage(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+    });
+
+    Object.values(sliders).forEach(slider => {
+      slider.addEventListener('input', () => {
+        document.getElementById(slider.id + '-val').textContent = slider.value;
+        if (currentImage) applyEffect();
+      });
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'si-dios-quiere.png';
+      link.href = resultCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    function loadImage(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImage = img;
+          dropZone.style.display = 'none';
+
+          const maxDim = 1200;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const scale = maxDim / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+
+          originalCanvas.width = w;
+          originalCanvas.height = h;
+          resultCanvas.width = w;
+          resultCanvas.height = h;
+
+          origCtx.drawImage(img, 0, 0, w, h);
+          originalWrapper.classList.add('visible');
+
+          applyEffect();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyEffect() {
+      const w = originalCanvas.width;
+      const h = originalCanvas.height;
+      const contrast = parseFloat(sliders.contrast.value);
+      const brightness = parseFloat(sliders.brightness.value);
+      const grainAmount = parseFloat(sliders.grain.value);
+      const threshold = parseFloat(sliders.threshold.value);
+
+      processing.classList.add('visible');
+
+      requestAnimationFrame(() => {
+        const srcData = origCtx.getImageData(0, 0, w, h);
+        const src = srcData.data;
+        const output = resultCtx.createImageData(w, h);
+        const dst = output.data;
+
+        for (let i = 0; i < src.length; i += 4) {
+          const r = src[i];
+          const g = src[i + 1];
+          const b = src[i + 2];
+
+          let gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+          gray *= brightness;
+
+          gray = ((gray - 0.5) * contrast) + 0.5;
+
+          const noise = (Math.random() - 0.5) * grainAmount;
+          gray += noise;
+
+          gray = Math.max(0, Math.min(1, gray));
+
+          let finalVal;
+          if (gray < threshold) {
+            finalVal = 0;
+          } else {
+            const noiseDetail = Math.random() * grainAmount * 0.5;
+            finalVal = Math.round(Math.min(255, gray * 255 + noiseDetail * 60));
+          }
+
+          dst[i] = finalVal;
+          dst[i + 1] = finalVal;
+          dst[i + 2] = finalVal;
+          dst[i + 3] = 255;
+        }
+
+        resultCtx.putImageData(output, 0, 0);
+        resultWrapper.classList.add('visible');
+        downloadBtn.classList.add('visible');
+        processing.classList.remove('visible');
+      });
+    }
+  </script>
+</body>
+</html>
